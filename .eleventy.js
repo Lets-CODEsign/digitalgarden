@@ -48,6 +48,24 @@ function getAnchorLink(filePath, linkTitle) {
   return `<a ${Object.keys(attributes).map(key => `${key}="${attributes[key]}"`).join(" ")}>${innerHTML}</a>`;
 }
 
+// Cache frontmatter reads to avoid re-reading the same file for every wikilink
+const frontMatterCache = new Map();
+
+function getCachedFrontMatter(fullPath) {
+  if (frontMatterCache.has(fullPath)) return frontMatterCache.get(fullPath);
+  try {
+    const file = fs.readFileSync(fullPath, "utf8");
+    // Only parse frontmatter, skip the body to save memory
+    const frontMatter = matter(file, { ...matterOptions, excerpt: false });
+    const result = { data: frontMatter.data };
+    frontMatterCache.set(fullPath, result);
+    return result;
+  } catch {
+    frontMatterCache.set(fullPath, null);
+    return null;
+  }
+}
+
 function getAnchorAttributes(filePath, linkTitle) {
   let fileName = filePath.replaceAll("&amp;", "&");
   let header = "";
@@ -61,29 +79,28 @@ function getAnchorAttributes(filePath, linkTitle) {
   const title = linkTitle ? linkTitle : fileName;
   let permalink = `/notes/${slugify(filePath)}`;
   let deadLink = false;
-  try {
-    const startPath = "./src/site/notes/";
-    let fullPath;
-    if (fileName.endsWith(".md") || fileName.endsWith(".canvas")) {
-      fullPath = `${startPath}${fileName}`;
-    } else {
-      fullPath = `${startPath}${fileName}.md`;
-    }
-    const file = fs.readFileSync(fullPath, "utf8");
-    const frontMatter = matter(file, matterOptions);
-    if (frontMatter.data.permalink) {
-      permalink = frontMatter.data.permalink;
+  const startPath = "./src/site/notes/";
+  let fullPath;
+  if (fileName.endsWith(".md") || fileName.endsWith(".canvas")) {
+    fullPath = `${startPath}${fileName}`;
+  } else {
+    fullPath = `${startPath}${fileName}.md`;
+  }
+  const cached = getCachedFrontMatter(fullPath);
+  if (cached) {
+    if (cached.data.permalink) {
+      permalink = cached.data.permalink;
     }
     if (
-      frontMatter.data.tags &&
-      frontMatter.data.tags.indexOf("gardenEntry") != -1
+      cached.data.tags &&
+      cached.data.tags.indexOf("gardenEntry") != -1
     ) {
       permalink = "/";
     }
-    if (frontMatter.data.noteIcon) {
-      noteIcon = frontMatter.data.noteIcon;
+    if (cached.data.noteIcon) {
+      noteIcon = cached.data.noteIcon;
     }
-  } catch {
+  } else {
     deadLink = true;
   }
 
@@ -378,10 +395,12 @@ module.exports = function(eleventyConfig) {
   });
 
   eleventyConfig.addFilter("stripForSearch", function(content) {
-    return content
+    const stripped = content
       .replace(/<[^>]*>/g, '')
       .replace(/\s+/g, ' ')
       .trim();
+    // Truncate to limit search index memory usage (3600+ notes)
+    return stripped.length > 1500 ? stripped.substring(0, 1500) : stripped;
   });
 
   eleventyConfig.addFilter("searchableTags", function(str) {
@@ -427,6 +446,10 @@ module.exports = function(eleventyConfig) {
 
   eleventyConfig.addTransform("dataview-js-links", function(str) {
     if (!isMarkdownPage(this.page.inputPath)) {
+      return str;
+    }
+    // Skip expensive HTML parsing if no data-href links exist
+    if (!str.includes('data-href')) {
       return str;
     }
     const parsed = parse(str);
@@ -500,6 +523,10 @@ module.exports = function(eleventyConfig) {
 
   eleventyConfig.addTransform("callout-block", function(str) {
     if (!isMarkdownPage(this.page.inputPath)) {
+      return str;
+    }
+    // Skip expensive HTML parsing if no blockquotes exist
+    if (!str.includes('<blockquote')) {
       return str;
     }
     const parsed = parse(str);
@@ -578,6 +605,10 @@ module.exports = function(eleventyConfig) {
 */
   eleventyConfig.addTransform("table", function(str) {
     if (!isMarkdownPage(this.page.inputPath)) {
+      return str;
+    }
+    // Skip expensive HTML parsing if no tables exist
+    if (!str.includes('<table')) {
       return str;
     }
     const parsed = parse(str);
