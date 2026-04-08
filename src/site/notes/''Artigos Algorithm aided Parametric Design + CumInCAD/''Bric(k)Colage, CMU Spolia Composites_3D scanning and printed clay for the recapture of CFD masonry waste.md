@@ -1,0 +1,12 @@
+---
+{"dg-publish":true,"permalink":"/artigos-algorithm-aided-parametric-design-cum-in-cad/bric-k-colage-cmu-spolia-composites-3-d-scanning-and-printed-clay-for-the-recapture-of-cfd-masonry-waste/","dg-note-properties":{"cumincad":573,"ano_de_publicação":"2023","tipo":"Artigo de congresso","conferência":"eCAADe","publicação":"Proceedings of the 9th eCAADe Regional International Symposium (RIS 2023)","escala":"Arquitetura","source_sample":"No"}}
+---
+
+
+
+Categorização
+[[ºCategorias de classificação/Sustainability/ºWaste\|ºWaste]]
+[[ºCategorias de classificação/Sustainability/ºReclaimed materials\|ºReclaimed materials]]
+[[ºCategorias de classificação/Digital Fabrication/º3D Printing\|º3D Printing]]
+[[ºCategorias de classificação/Design Approaches/Optimization/ºStructural optimization\|ºStructural optimization]]
+

@@ -1,0 +1,11 @@
+---
+{"dg-publish":true,"permalink":"/artigos-algorithm-aided-parametric-design-cum-in-cad/carioca-modern-facades-expanding-passive-shading-systems-through-computational-methods/","dg-note-properties":{"cumincad":352,"ano_de_publicação":"2022","tipo":"Artigo de congresso","conferência":"SIGraDi","publicação":"Critical Appropriations - Proceedings of the XXVI Conference of the Iberoamerican Society of Digital Graphics (SIGraDi 2022)","escala":"Arquitetura","source_sample":"No"}}
+---
+
+
+Categorização
+[[ºCategorias de classificação/Sustainability/ºLight - Sunlight - Daylight\|ºLight - Sunlight - Daylight]]
+[[ºCategorias de classificação/Sustainability/ºEnergy\|ºEnergy]]
+[[ºCategorias de classificação/Architecture/ºFaçade Design\|ºFaçade Design]]
+[[ºCategorias de classificação/Parametrization/ºParametric Design\|ºParametric Design]]
+
