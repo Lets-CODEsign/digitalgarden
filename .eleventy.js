@@ -541,7 +541,7 @@ module.exports = function(eleventyConfig) {
     imageTag.innerHTML = html;
   }
 
-
+/*
   eleventyConfig.addTransform("picture", function(str) {
     if (!isMarkdownPage(this.page.inputPath)) {
       return str;
@@ -575,7 +575,7 @@ module.exports = function(eleventyConfig) {
     }
     return str && parsed.innerHTML;
   });
-
+*/
   eleventyConfig.addTransform("table", function(str) {
     if (!isMarkdownPage(this.page.inputPath)) {
       return str;
