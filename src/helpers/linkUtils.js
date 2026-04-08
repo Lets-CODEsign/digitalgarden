@@ -91,7 +91,12 @@ function extractBasesLinks(content, basesNotes) {
   return links;
 }
 
+// Cache the graph result so it's only computed once per build
+let _cachedGraph = null;
+
 async function getGraph(data) {
+  if (_cachedGraph) return _cachedGraph;
+
   let nodes = {};
   let links = [];
   let stemURLs = {};
@@ -101,10 +106,13 @@ async function getGraph(data) {
 
   // Clear caches from any previous build (e.g. --watch mode)
   basesQueryCache.clear();
+  _cachedGraph = null;
   if (clearRenderCache) clearRenderCache();
 
   // --- Pass 1: Read content, extract wikilinks/internal links, build nodes ---
-  const noteContents = [];
+  // Only store content if basesEngine is active (needed for Pass 3).
+  // Otherwise, extract links inline and discard content immediately to save memory.
+  const noteContents = basesEngine ? [] : null;
   for (let idx = 0; idx < notes.length; idx++) {
     const v = notes[idx];
     let fpath = v.filePathStem.replace("/notes/", "");
@@ -116,7 +124,7 @@ async function getGraph(data) {
 
     const templateContent = await v.template.read();
     const content = templateContent?.content || "";
-    noteContents.push(content);
+    if (noteContents) noteContents.push(content);
 
     nodes[v.url] = {
       id: idx,
@@ -143,6 +151,7 @@ async function getGraph(data) {
   }
 
   // --- Pass 2: Resolve outbound links and compute backlinks ---
+
   Object.values(nodes).forEach((node) => {
     let outBound = new Set();
     node.outBound.forEach((olink) => {
@@ -186,36 +195,41 @@ async function getGraph(data) {
   });
 
   // Extract bases links and add them as additional outbound links
-  for (let idx = 0; idx < notes.length; idx++) {
-    const v = notes[idx];
-    const content = noteContents[idx];
-    const basesLinks = extractBasesLinks(content, basesNotes);
-    if (basesLinks.length > 0) {
-      const node = nodes[v.url];
-      for (const blink of basesLinks) {
-        if (!node.outBound.includes(blink)) {
-          node.outBound.push(blink);
-          let n = nodes[blink];
-          if (n) {
-            if (!n.backLinks.includes(v.url)) n.backLinks.push(v.url);
-            if (!n.neighbors.includes(v.url)) n.neighbors.push(v.url);
-            if (!node.neighbors.includes(blink)) node.neighbors.push(blink);
-            links.push({ source: node.id, target: n.id });
+  if (noteContents) {
+    for (let idx = 0; idx < notes.length; idx++) {
+      const v = notes[idx];
+      const content = noteContents[idx];
+      const basesLinks = extractBasesLinks(content, basesNotes);
+      if (basesLinks.length > 0) {
+        const node = nodes[v.url];
+        for (const blink of basesLinks) {
+          if (!node.outBound.includes(blink)) {
+            node.outBound.push(blink);
+            let n = nodes[blink];
+            if (n) {
+              if (!n.backLinks.includes(v.url)) n.backLinks.push(v.url);
+              if (!n.neighbors.includes(v.url)) n.neighbors.push(v.url);
+              if (!node.neighbors.includes(blink)) node.neighbors.push(blink);
+              links.push({ source: node.id, target: n.id });
+            }
           }
         }
+        node.size = node.neighbors.length;
       }
-      node.size = node.neighbors.length;
     }
+    // Free remaining note contents to release memory
+    noteContents.length = 0;
   }
 
   // Store enriched basesNotes for the markdown-it plugin to use
   exports._basesNotesWithLinks = basesNotes;
 
-  return {
+  _cachedGraph = {
     homeAlias,
     nodes,
     links,
   };
+  return _cachedGraph;
 }
 
 exports.wikiLinkRegex = wikiLinkRegex;
